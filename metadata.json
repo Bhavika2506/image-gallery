@@ -1,0 +1,5 @@
+{
+  "name": "Modern Image Gallery",
+  "description": "A responsive image gallery with filtering, search, favorites, dark mode, and a lightbox view.",
+  "requestFramePermissions": []
+}
