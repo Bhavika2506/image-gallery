@@ -48,12 +48,21 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState('All');
   const [favorites, setFavorites] = useState<number[]>(() => {
-    const saved = localStorage.getItem('pixelGallery_favorites');
-    return saved ? JSON.parse(saved) : [];
+    try {
+      const saved = localStorage.getItem('pixelGallery_favorites');
+      return saved ? JSON.parse(saved) : [];
+    } catch (error) {
+      console.error('Failed to parse favorites from localStorage:', error);
+      return [];
+    }
   });
   const [isDarkMode, setIsDarkMode] = useState(() => {
-    const saved = localStorage.getItem('pixelGallery_isDarkMode');
-    if (saved !== null) return JSON.parse(saved);
+    try {
+      const saved = localStorage.getItem('pixelGallery_isDarkMode');
+      if (saved !== null) return JSON.parse(saved);
+    } catch (error) {
+      console.error('Failed to parse isDarkMode from localStorage:', error);
+    }
     return window.matchMedia('(prefers-color-scheme: dark)').matches;
   });
   const [lightboxId, setLightboxId] = useState<number | null>(null);
@@ -79,7 +88,7 @@ export default function App() {
   const closeLightbox = useCallback(() => setLightboxId(null), []);
 
   const nextImage = useCallback(() => {
-    if (lightboxId === null) return;
+    if (lightboxId === null || filteredImages.length === 0) return;
     const currentIndex = filteredImages.findIndex(img => img.id === lightboxId);
     if (currentIndex === -1) return;
     const nextIndex = (currentIndex + 1) % filteredImages.length;
@@ -87,7 +96,7 @@ export default function App() {
   }, [lightboxId, filteredImages]);
 
   const prevImage = useCallback(() => {
-    if (lightboxId === null) return;
+    if (lightboxId === null || filteredImages.length === 0) return;
     const currentIndex = filteredImages.findIndex(img => img.id === lightboxId);
     if (currentIndex === -1) return;
     const prevIndex = (currentIndex - 1 + filteredImages.length) % filteredImages.length;
