@@ -23,30 +23,31 @@ interface ImageItem {
   url: string;
   title: string;
   category: string;
+  date: string;
 }
 
 // --- Sample Data ---
 const SAMPLE_IMAGES: ImageItem[] = [
-  { id: 1, url: 'https://picsum.photos/seed/nature1/800/600', title: 'Mountain Lake', category: 'Nature' },
-  { id: 2, url: 'https://picsum.photos/seed/animal1/800/600', title: 'Golden Retriever', category: 'Animals' },
-  { id: 3, url: 'https://picsum.photos/seed/tech1/800/600', title: 'Modern Workspace', category: 'Technology' },
-  { id: 4, url: 'https://picsum.photos/seed/nature2/800/600', title: 'Forest Path', category: 'Nature' },
-  { id: 5, url: 'https://picsum.photos/seed/animal2/800/600', title: 'Majestic Lion', category: 'Animals' },
-  { id: 6, url: 'https://picsum.photos/seed/tech2/800/600', title: 'Coding Setup', category: 'Technology' },
-  { id: 7, url: 'https://picsum.photos/seed/nature3/800/600', title: 'Ocean Sunset', category: 'Nature' },
-  { id: 8, url: 'https://picsum.photos/seed/animal3/800/600', title: 'Arctic Fox', category: 'Animals' },
-  { id: 9, url: 'https://picsum.photos/seed/tech3/800/600', title: 'Circuit Board', category: 'Technology' },
-  { id: 10, url: 'https://picsum.photos/seed/nature4/800/600', title: 'Desert Dunes', category: 'Nature' },
-  { id: 11, url: 'https://picsum.photos/seed/animal4/800/600', title: 'Tropical Parrot', category: 'Animals' },
-  { id: 12, url: 'https://picsum.photos/seed/tech4/800/600', title: 'VR Headset', category: 'Technology' },
+  { id: 1, url: 'https://picsum.photos/seed/nature1/800/600', title: 'Mountain Lake', category: 'Nature', date: 'Feb 2024' },
+  { id: 2, url: 'https://picsum.photos/seed/food1/800/600', title: 'Gourmet Dish', category: 'Food', date: 'Mar 2024' },
+  { id: 3, url: 'https://picsum.photos/seed/tech1/800/600', title: 'Modern Workspace', category: 'Technology', date: 'Jan 2024' },
+  { id: 4, url: 'https://picsum.photos/seed/travel1/800/600', title: 'Mountain View', category: 'Travel', date: 'Apr 2024' },
+  { id: 5, url: 'https://picsum.photos/seed/arch1/800/600', title: 'Modern Building', category: 'Architecture', date: 'May 2024' },
+  { id: 6, url: 'https://picsum.photos/seed/tech2/800/600', title: 'Coding Setup', category: 'Technology', date: 'Jun 2024' },
+  { id: 7, url: 'https://picsum.photos/seed/nature3/800/600', title: 'Ocean Sunset', category: 'Nature', date: 'Jul 2024' },
+  { id: 8, url: 'https://picsum.photos/seed/travel2/800/600', title: 'European Street', category: 'Travel', date: 'Aug 2024' },
+  { id: 9, url: 'https://picsum.photos/seed/tech3/800/600', title: 'Circuit Board', category: 'Technology', date: 'Sep 2024' },
+  { id: 10, url: 'https://picsum.photos/seed/nature4/800/600', title: 'Desert Dunes', category: 'Nature', date: 'Oct 2024' },
+  { id: 11, url: 'https://picsum.photos/seed/food2/800/600', title: 'Fresh Salad', category: 'Food', date: 'Nov 2024' },
+  { id: 12, url: 'https://picsum.photos/seed/arch2/800/600', title: 'Glass Facade', category: 'Architecture', date: 'Dec 2024' },
 ];
 
-const CATEGORIES = ['All', 'Nature', 'Animals', 'Technology'];
+const CATEGORIES = ['All Works', 'Nature', 'Travel', 'Food', 'Technology', 'Architecture'];
 
 export default function App() {
   // --- State ---
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeCategory, setActiveCategory] = useState('All');
+  const [activeCategory, setActiveCategory] = useState('All Works');
   const [favorites, setFavorites] = useState<number[]>(() => {
     try {
       const saved = localStorage.getItem('pixelGallery_favorites');
@@ -71,7 +72,7 @@ export default function App() {
   const filteredImages = useMemo(() => {
     return SAMPLE_IMAGES.filter((img) => {
       const matchesSearch = img.title.toLowerCase().includes(searchQuery.toLowerCase());
-      const matchesCategory = activeCategory === 'All' || img.category === activeCategory;
+      const matchesCategory = activeCategory === 'All Works' || img.category === activeCategory;
       return matchesSearch && matchesCategory;
     });
   }, [searchQuery, activeCategory]);
@@ -143,49 +144,61 @@ export default function App() {
   }, [lightboxId]);
 
   return (
-    <div className={`min-h-screen transition-colors duration-300 ${isDarkMode ? 'bg-zinc-950 text-zinc-100' : 'bg-zinc-50 text-zinc-900'}`}>
+    <div className="min-h-screen bg-[#1a1a1a] py-10 px-4 flex flex-col items-center">
+      <div className="max-w-[1200px] w-full bg-white rounded-[2.5rem] shadow-2xl overflow-hidden flex flex-col text-zinc-900">
       {/* Header */}
-      <header className="sticky top-0 z-30 backdrop-blur-md bg-opacity-80 border-b border-zinc-200 dark:border-zinc-800 p-4">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
-          <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
-            <Maximize2 className="w-6 h-6 text-blue-500" />
-            PixelGallery
-          </h1>
+      <header className="z-30 bg-white p-6 px-10">
+        <div className="flex flex-col md:flex-row items-center justify-between gap-8">
+          <div className="text-xl font-bold tracking-tight">The Atelier</div>
 
-          <div className="flex items-center gap-4 w-full md:w-auto">
-            <div className="relative flex-1 md:w-64">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
-              <input
-                type="text"
-                placeholder="Search images..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 rounded-full bg-zinc-100 dark:bg-zinc-900 border-none focus:ring-2 focus:ring-blue-500 transition-all outline-none text-sm"
-              />
-            </div>
-            <button
-              onClick={() => setIsDarkMode(!isDarkMode)}
-              className="p-2 rounded-full hover:bg-zinc-200 dark:hover:bg-zinc-800 transition-colors"
-              aria-label="Toggle theme"
-            >
-              {isDarkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+          <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-zinc-500">
+            <a href="#" className="hover:text-zinc-900 transition-colors">Exhibitions</a>
+            <a href="#" className="hover:text-zinc-900 transition-colors">Artists</a>
+            <a href="#" className="hover:text-zinc-900 transition-colors">Archives</a>
+            <a href="#" className="hover:text-zinc-900 transition-colors border-b-2 border-indigo-600 pb-1 text-zinc-900">Collections</a>
+          </nav>
+
+          <div className="flex items-center gap-4">
+            <button className="bg-indigo-600 text-white px-6 py-2 rounded-full text-sm font-semibold hover:bg-indigo-700 transition-colors">
+              Upload
             </button>
+            <div className="w-10 h-10 rounded-full bg-zinc-100 border border-zinc-200 flex items-center justify-center cursor-pointer overflow-hidden">
+              <Sun className="w-5 h-5 text-zinc-400" />
+            </div>
           </div>
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto p-4 md:p-8">
+      {/* Hero Section */}
+      <section className="flex flex-col items-center text-center py-16 px-10">
+        <h1 className="text-7xl font-bold text-zinc-900 mb-6">The Atelier</h1>
+        <p className="max-w-2xl text-zinc-500 text-lg mb-10 leading-relaxed">
+          Curating the digital void with intention. A sanctuary for high-fidelity visual inspiration and professional artistry.
+        </p>
+
+        <div className="relative w-full max-w-xl">
+          <Search className="absolute left-6 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-400" />
+          <input
+            type="text"
+            placeholder="Search the collection..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full pl-14 pr-6 py-4 rounded-full bg-zinc-50 border border-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600 transition-all text-zinc-900 shadow-sm"
+          />
+        </div>
+      </section>
+
+      <main className="w-full px-10 pb-16">
         {/* Filters */}
-        <div className="flex flex-wrap items-center gap-2 mb-8">
-          <Filter className="w-4 h-4 text-zinc-400 mr-2" />
+        <div className="flex flex-wrap items-center justify-center gap-3 mb-12">
           {CATEGORIES.map((cat) => (
             <button
               key={cat}
               onClick={() => setActiveCategory(cat)}
-              className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all ${
+              className={`px-6 py-2 rounded-full text-sm font-medium transition-all ${
                 activeCategory === cat
-                  ? 'bg-blue-500 text-white shadow-lg shadow-blue-500/30'
-                  : 'bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-300 dark:hover:bg-zinc-700'
+                  ? 'bg-indigo-600 text-white shadow-md'
+                  : 'bg-zinc-100 text-zinc-500 hover:bg-zinc-200'
               }`}
             >
               {cat}
@@ -196,48 +209,50 @@ export default function App() {
         {/* Grid */}
         <motion.div 
           layout
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-10"
         >
           <AnimatePresence mode="popLayout">
             {filteredImages.map((img, index) => (
               <motion.div
                 key={img.id}
                 layout
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.9 }}
-                transition={{ duration: 0.3 }}
-                className="group relative aspect-[4/3] rounded-2xl overflow-hidden bg-zinc-200 dark:bg-zinc-800 shadow-xl cursor-pointer"
+                transition={{ duration: 0.4, delay: index * 0.05 }}
+                className="flex flex-col gap-4 cursor-pointer group"
                 onClick={() => openLightbox(img.id)}
               >
-                <img
-                  src={img.url}
-                  alt={img.title}
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-                />
-                
-                {/* Overlay */}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-4">
-                  <h3 className="text-white font-semibold text-lg translate-y-2 group-hover:translate-y-0 transition-transform duration-300">
-                    {img.title}
-                  </h3>
-                  <p className="text-zinc-300 text-sm translate-y-2 group-hover:translate-y-0 transition-transform duration-300 delay-75">
-                    {img.category}
-                  </p>
+                <div className="relative aspect-[4/3] rounded-2xl overflow-hidden bg-zinc-100 shadow-sm border border-zinc-50">
+                  <img
+                    src={img.url}
+                    alt={img.title}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  />
                 </div>
 
-                {/* Favorite Button */}
-                <button
-                  onClick={(e) => toggleFavorite(img.id, e)}
-                  className={`absolute top-3 right-3 p-2 rounded-full backdrop-blur-md transition-all duration-300 ${
-                    favorites.includes(img.id)
-                      ? 'bg-red-500 text-white scale-110'
-                      : 'bg-black/20 text-white opacity-0 group-hover:opacity-100'
-                  }`}
-                >
-                  <Heart className="w-4 h-4" fill={favorites.includes(img.id) ? "currentColor" : "none"} />
-                </button>
+                <div className="flex items-center justify-between px-1">
+                  <div className="flex flex-col">
+                    <div className="flex items-center gap-2 text-[13px] font-medium text-zinc-400 uppercase tracking-wider">
+                      <span>{img.date}</span>
+                      <span className="w-1 h-1 rounded-full bg-zinc-300"></span>
+                      <span>{img.category}</span>
+                    </div>
+                  </div>
+
+                  {/* Favorite Button */}
+                  <button
+                    onClick={(e) => toggleFavorite(img.id, e)}
+                    className={`p-2 rounded-full transition-all duration-300 ${
+                      favorites.includes(img.id)
+                        ? 'text-red-500'
+                        : 'text-zinc-300 hover:text-red-400'
+                    }`}
+                  >
+                    <Heart className="w-4 h-4" fill={favorites.includes(img.id) ? "currentColor" : "none"} />
+                  </button>
+                </div>
               </motion.div>
             ))}
           </AnimatePresence>
@@ -247,7 +262,7 @@ export default function App() {
           <div className="text-center py-20">
             <p className="text-zinc-500 text-lg">No images found matching your criteria.</p>
             <button 
-              onClick={() => {setSearchQuery(''); setActiveCategory('All');}}
+              onClick={() => {setSearchQuery(''); setActiveCategory('All Works');}}
               className="mt-4 text-blue-500 hover:underline"
             >
               Clear all filters
@@ -321,9 +336,19 @@ export default function App() {
       </AnimatePresence>
 
       {/* Footer */}
-      <footer className="max-w-7xl mx-auto p-8 border-t border-zinc-200 dark:border-zinc-800 text-center text-zinc-500 text-sm">
-        <p>© 2026 PixelGallery. Built with React and Tailwind CSS.</p>
+      <footer className="w-full p-10 border-t border-zinc-100 text-zinc-500 text-sm">
+        <div className="flex flex-col md:flex-row justify-between items-center gap-6">
+          <div className="font-bold text-zinc-900 text-lg">The Atelier</div>
+          <p>© 2024 The Digital Atelier. Curating the void with intention.</p>
+          <div className="flex gap-6">
+            <a href="#" className="hover:text-zinc-900 transition-colors">Privacy Policy</a>
+            <a href="#" className="hover:text-zinc-900 transition-colors">Terms of Service</a>
+            <a href="#" className="hover:text-zinc-900 transition-colors">Contact</a>
+            <a href="#" className="hover:text-zinc-900 transition-colors">Press Kit</a>
+          </div>
+        </div>
       </footer>
+      </div>
     </div>
   );
 }
