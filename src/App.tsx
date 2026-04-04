@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState, useEffect, useMemo, MouseEvent } from 'react';
+import { useState, useEffect, useMemo, MouseEvent, useCallback } from 'react';
 import { 
   Search, 
   Moon, 
@@ -47,9 +47,16 @@ export default function App() {
   // --- State ---
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState('All');
-  const [favorites, setFavorites] = useState<number[]>([]);
-  const [isDarkMode, setIsDarkMode] = useState(false);
-  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [favorites, setFavorites] = useState<number[]>(() => {
+    const saved = localStorage.getItem('pixelGallery_favorites');
+    return saved ? JSON.parse(saved) : [];
+  });
+  const [isDarkMode, setIsDarkMode] = useState(() => {
+    const saved = localStorage.getItem('pixelGallery_isDarkMode');
+    if (saved !== null) return JSON.parse(saved);
+    return window.matchMedia('(prefers-color-scheme: dark)').matches;
+  });
+  const [lightboxId, setLightboxId] = useState<number | null>(null);
 
   // --- Derived State ---
   const filteredImages = useMemo(() => {
@@ -68,30 +75,36 @@ export default function App() {
     );
   };
 
-  const openLightbox = (index: number) => setLightboxIndex(index);
-  const closeLightbox = () => setLightboxIndex(null);
+  const openLightbox = (id: number) => setLightboxId(id);
+  const closeLightbox = useCallback(() => setLightboxId(null), []);
 
-  const nextImage = () => {
-    if (lightboxIndex === null) return;
-    setLightboxIndex((lightboxIndex + 1) % filteredImages.length);
-  };
+  const nextImage = useCallback(() => {
+    if (lightboxId === null) return;
+    const currentIndex = filteredImages.findIndex(img => img.id === lightboxId);
+    if (currentIndex === -1) return;
+    const nextIndex = (currentIndex + 1) % filteredImages.length;
+    setLightboxId(filteredImages[nextIndex].id);
+  }, [lightboxId, filteredImages]);
 
-  const prevImage = () => {
-    if (lightboxIndex === null) return;
-    setLightboxIndex((lightboxIndex - 1 + filteredImages.length) % filteredImages.length);
-  };
+  const prevImage = useCallback(() => {
+    if (lightboxId === null) return;
+    const currentIndex = filteredImages.findIndex(img => img.id === lightboxId);
+    if (currentIndex === -1) return;
+    const prevIndex = (currentIndex - 1 + filteredImages.length) % filteredImages.length;
+    setLightboxId(filteredImages[prevIndex].id);
+  }, [lightboxId, filteredImages]);
 
   // --- Keyboard Navigation ---
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (lightboxIndex === null) return;
+      if (lightboxId === null) return;
       if (e.key === 'Escape') closeLightbox();
       if (e.key === 'ArrowRight') nextImage();
       if (e.key === 'ArrowLeft') prevImage();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [lightboxIndex, filteredImages]);
+  }, [lightboxId, filteredImages, nextImage, prevImage, closeLightbox]);
 
   // --- Theme Effect ---
   useEffect(() => {
@@ -100,7 +113,25 @@ export default function App() {
     } else {
       document.documentElement.classList.remove('dark');
     }
+    localStorage.setItem('pixelGallery_isDarkMode', JSON.stringify(isDarkMode));
   }, [isDarkMode]);
+
+  // --- Persistence Effects ---
+  useEffect(() => {
+    localStorage.setItem('pixelGallery_favorites', JSON.stringify(favorites));
+  }, [favorites]);
+
+  // --- Scroll Lock Effect ---
+  useEffect(() => {
+    if (lightboxId !== null) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = 'unset';
+    }
+    return () => {
+      document.body.style.overflow = 'unset';
+    };
+  }, [lightboxId]);
 
   return (
     <div className={`min-h-screen transition-colors duration-300 ${isDarkMode ? 'bg-zinc-950 text-zinc-100' : 'bg-zinc-50 text-zinc-900'}`}>
@@ -168,7 +199,7 @@ export default function App() {
                 exit={{ opacity: 0, scale: 0.9 }}
                 transition={{ duration: 0.3 }}
                 className="group relative aspect-[4/3] rounded-2xl overflow-hidden bg-zinc-200 dark:bg-zinc-800 shadow-xl cursor-pointer"
-                onClick={() => openLightbox(index)}
+                onClick={() => openLightbox(img.id)}
               >
                 <img
                   src={img.url}
@@ -196,7 +227,7 @@ export default function App() {
                       : 'bg-black/20 text-white opacity-0 group-hover:opacity-100'
                   }`}
                 >
-                  <Heart className={`w-4 h-4 ${favorites.includes(img.id) ? 'fill-current' : ''}`} />
+                  <Heart className="w-4 h-4" fill={favorites.includes(img.id) ? "currentColor" : "none"} />
                 </button>
               </motion.div>
             ))}
@@ -218,57 +249,66 @@ export default function App() {
 
       {/* Lightbox */}
       <AnimatePresence>
-        {lightboxIndex !== null && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/95 backdrop-blur-sm p-4 md:p-10"
-          >
-            <button
-              onClick={closeLightbox}
-              className="absolute top-6 right-6 p-2 text-white/50 hover:text-white transition-colors z-[60]"
-            >
-              <X className="w-8 h-8" />
-            </button>
+        {lightboxId !== null && (() => {
+          const currentIndex = filteredImages.findIndex(img => img.id === lightboxId);
+          if (currentIndex === -1) return null;
+          const img = filteredImages[currentIndex];
 
-            <button
-              onClick={prevImage}
-              className="absolute left-4 md:left-10 top-1/2 -translate-y-1/2 p-3 rounded-full bg-white/5 hover:bg-white/10 text-white transition-all z-[60]"
+          return (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/95 backdrop-blur-sm p-4 md:p-10"
             >
-              <ChevronLeft className="w-6 h-6" />
-            </button>
+              <button
+                onClick={closeLightbox}
+                aria-label="Close lightbox"
+                className="absolute top-6 right-6 p-2 text-white/50 hover:text-white transition-colors z-[60]"
+              >
+                <X className="w-8 h-8" />
+              </button>
 
-            <button
-              onClick={nextImage}
-              className="absolute right-4 md:right-10 top-1/2 -translate-y-1/2 p-3 rounded-full bg-white/5 hover:bg-white/10 text-white transition-all z-[60]"
-            >
-              <ChevronRight className="w-6 h-6" />
-            </button>
+              <button
+                onClick={prevImage}
+                aria-label="Previous image"
+                className="absolute left-4 md:left-10 top-1/2 -translate-y-1/2 p-3 rounded-full bg-white/5 hover:bg-white/10 text-white transition-all z-[60]"
+              >
+                <ChevronLeft className="w-6 h-6" />
+              </button>
 
-            <div className="relative w-full h-full flex flex-col items-center justify-center">
-              <motion.img
-                key={filteredImages[lightboxIndex].id}
-                initial={{ scale: 0.9, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                exit={{ scale: 0.9, opacity: 0 }}
-                src={filteredImages[lightboxIndex].url}
-                alt={filteredImages[lightboxIndex].title}
-                referrerPolicy="no-referrer"
-                className="max-w-full max-h-[80vh] object-contain rounded-lg shadow-2xl"
-              />
-              <div className="mt-6 text-center">
-                <h2 className="text-white text-2xl font-bold">{filteredImages[lightboxIndex].title}</h2>
-                <p className="text-zinc-400 mt-1">{filteredImages[lightboxIndex].category}</p>
-                <div className="flex items-center justify-center gap-2 mt-4 text-zinc-500 text-sm">
-                  <span>{lightboxIndex + 1}</span>
-                  <span className="opacity-30">/</span>
-                  <span>{filteredImages.length}</span>
+              <button
+                onClick={nextImage}
+                aria-label="Next image"
+                className="absolute right-4 md:right-10 top-1/2 -translate-y-1/2 p-3 rounded-full bg-white/5 hover:bg-white/10 text-white transition-all z-[60]"
+              >
+                <ChevronRight className="w-6 h-6" />
+              </button>
+
+              <div className="relative w-full h-full flex flex-col items-center justify-center">
+                <motion.img
+                  key={img.id}
+                  initial={{ scale: 0.9, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.9, opacity: 0 }}
+                  src={img.url}
+                  alt={img.title}
+                  referrerPolicy="no-referrer"
+                  className="max-w-full max-h-[80vh] object-contain rounded-lg shadow-2xl"
+                />
+                <div className="mt-6 text-center">
+                  <h2 className="text-white text-2xl font-bold">{img.title}</h2>
+                  <p className="text-zinc-400 mt-1">{img.category}</p>
+                  <div className="flex items-center justify-center gap-2 mt-4 text-zinc-500 text-sm">
+                    <span>{currentIndex + 1}</span>
+                    <span className="opacity-30">/</span>
+                    <span>{filteredImages.length}</span>
+                  </div>
                 </div>
               </div>
-            </div>
-          </motion.div>
-        )}
+            </motion.div>
+          );
+        })()}
       </AnimatePresence>
 
       {/* Footer */}
